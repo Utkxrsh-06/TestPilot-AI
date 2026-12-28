@@ -45,7 +45,8 @@ flowchart LR
 - [x] API validation tests
 - [ ] Browser integration tests and evidence capture
 - [x] Initial single-page DOM inventory via `POST /api/v1/explore`
-- [ ] Multi-page exploration and structured AI planning
+- [ ] Multi-page exploration
+- [x] Initial Gemini structured planning and test generation
 - [ ] LangGraph orchestration and checkpoints
 - [ ] PostgreSQL persistence and background jobs
 - [ ] WebSocket progress and React dashboard
@@ -56,3 +57,9 @@ The initial endpoint runs synchronously with respect to the HTTP response while 
 ## Page exploration
 
 Send `{"url":"https://example.com","max_elements":100}` to `POST /api/v1/explore`. The response contains the page title, final URL, visible interactive elements and a truncation flag. Names and roles are DOM-based approximations. Exploration currently covers one page and does not activate controls.
+
+## Gemini test generation
+
+Set `GOOGLE_API_KEY` in your environment before starting the backend. Optionally set `GEMINI_MODEL` to a model available to your account. Install the updated dependencies with `python -m pip install -r requirements.txt` from `backend`.
+
+POST to `/api/v1/generate` with `instructions` and the `inventory` object returned by `/api/v1/explore`. The response contains a structured plan and validated test specifications. Review the generated tests before submitting individual cases to `/api/v1/execute`. Generation calls Gemini and may incur API charges. No tests are executed automatically.
