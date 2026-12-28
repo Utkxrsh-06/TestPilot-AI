@@ -6,6 +6,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field, HttpUrl
 
 from app.browser import execute
+from app.evaluation import evaluate
 from app.explorer import ExploreRequest, PageInventory, explore
 from app.generation import GenerateRequest, GeneratedSuite, generate
 from app.schemas import RunResult, Status, TestSpec
@@ -25,6 +26,7 @@ class WorkflowState(TypedDict, total=False):
     next_index: int
     stage: str
     attempts: list[list[dict]]
+    evaluation: dict
 
 
 async def explore_node(state: WorkflowState) -> dict:
@@ -59,7 +61,7 @@ def route(state: WorkflowState) -> str:
 
 
 async def finish_node(state: WorkflowState) -> dict:
-    return {'stage': 'completed'}
+    return {'stage': 'completed', 'evaluation': evaluate(state).model_dump(mode='json')}
 
 
 def build_graph(checkpointer):
@@ -88,3 +90,12 @@ async def run_workflow(run_id: str, request: WorkflowRequest | None = None) -> d
                 return snapshot.values
         initial = {'request': request.model_dump(mode='json')} if request else None
         return await graph.ainvoke(initial, config)
+
+
+async def read_workflow(run_id: str) -> dict:
+    config = {'configurable': {'thread_id': run_id}}
+    async with AsyncSqliteSaver.from_conn_string(os.getenv('TESTPILOT_CHECKPOINT_DB', 'checkpoints.sqlite')) as saver:
+        snapshot = await build_graph(saver).aget_state(config)
+        if not snapshot.values:
+            raise KeyError(run_id)
+        return snapshot.values

@@ -55,3 +55,5 @@ class RunResult(BaseModel):
     status: Status
     duration_ms: int
     message: str | None = None
+    screenshot: str | None = None
+    console_errors: list[str] = Field(default_factory=list)

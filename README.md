@@ -1,4 +1,4 @@
-# TestPilot AI
+﻿# TestPilot AI
 
 TestPilot AI is a browser-based functional QA platform. The initial backend accepts structured test steps and executes them with Playwright Chromium.
 
@@ -50,7 +50,8 @@ flowchart LR
 - [x] LangGraph orchestration and SQLite checkpoints
 - [ ] PostgreSQL persistence and background jobs
 - [ ] WebSocket progress and React dashboard
-- [ ] Reporting, deployment and advanced QA capabilities
+- [x] Initial evaluation and HTML/PDF reports
+- [ ] Deployment and advanced QA capabilities
 
 The initial endpoint runs synchronously with respect to the HTTP response while using asynchronous browser APIs. Background jobs and durable run management are planned.
 
@@ -66,6 +67,11 @@ POST to `/api/v1/generate` with `instructions` and the `inventory` object return
 
 ## Workflow orchestration
 
-`POST /api/v1/workflows` accepts `url`, `instructions` and optional `error_retries` (0�2, default 0). The workflow explores the page, generates a plan and test cases, then executes each case and returns results with attempt history. Retries repeat an entire case on browser errors, so enable them only when repeating interactions is acceptable.
+`POST /api/v1/workflows` accepts `url`, `instructions` and optional `error_retries` (0–2, default 0). The workflow explores the page, generates a plan and test cases, then executes each case and returns results with attempt history. Retries repeat an entire case on browser errors, so enable them only when repeating interactions is acceptable.
 
 Checkpoints are stored in `checkpoints.sqlite` in the working directory. Set `TESTPILOT_CHECKPOINT_DB` to change the path. After an interrupted run, POST to `/api/v1/workflows/{run_id}/resume`. Completed cases are checkpointed between cases. An interrupted case may run again. The HTTP request waits for completion; background jobs and live progress are planned for later phases. Avoid concurrent resumes of the same run.
+
+
+## Evaluation and reports
+
+Completed workflows expose GET `/api/v1/workflows/{run_id}/evaluation`, `/report.html` and `/report.pdf`. Findings distinguish assertion failures, execution errors and successful retries. Severity and confidence require manual triage. Failure screenshots are saved in `evidence/` and can be retrieved from `/api/v1/evidence/{uuid}` using the filename without `.png`. Console errors are included in findings. Reports omit fill values from reproduction steps.

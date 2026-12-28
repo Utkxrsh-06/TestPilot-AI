@@ -1,4 +1,6 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
+from fastapi.responses import FileResponse, HTMLResponse
+from pathlib import Path
 from uuid import UUID, uuid4
 from playwright.async_api import Error
 
@@ -8,6 +10,8 @@ from app.generation import GenerateRequest, GeneratedSuite, generate
 from pydantic import ValidationError
 from app.schemas import RunResult, TestSpec
 from app.workflow import WorkflowRequest, run_workflow
+from app.workflow import read_workflow
+from app.evaluation import Evaluation, evaluate, render_html, render_pdf
 
 app = FastAPI(title='TestPilot AI', version='0.1.0')
 
@@ -55,3 +59,38 @@ async def resume_workflow(run_id: UUID) -> dict:
         return {'run_id': str(run_id), 'state': await run_workflow(str(run_id))}
     except KeyError as exc:
         raise HTTPException(status_code=404, detail='Workflow not found') from exc
+
+
+async def get_evaluation(run_id: UUID) -> Evaluation:
+    try:
+        state = await read_workflow(str(run_id))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail='Workflow not found') from exc
+    if state.get('stage') != 'completed':
+        raise HTTPException(status_code=409, detail='Workflow is not complete')
+    return evaluate(state)
+
+
+@app.get('/api/v1/workflows/{run_id}/evaluation', response_model=Evaluation)
+async def workflow_evaluation(run_id: UUID) -> Evaluation:
+    return await get_evaluation(run_id)
+
+
+@app.get('/api/v1/workflows/{run_id}/report.html')
+async def html_report(run_id: UUID) -> HTMLResponse:
+    return HTMLResponse(render_html(await get_evaluation(run_id)),
+                        headers={'Content-Disposition': 'attachment; filename="testpilot-report.html"'})
+
+
+@app.get('/api/v1/workflows/{run_id}/report.pdf')
+async def pdf_report(run_id: UUID) -> Response:
+    return Response(render_pdf(await get_evaluation(run_id)), media_type='application/pdf',
+                    headers={'Content-Disposition': 'attachment; filename="testpilot-report.pdf"'})
+
+
+@app.get('/api/v1/evidence/{image_id}')
+async def evidence(image_id: UUID) -> FileResponse:
+    path = Path('evidence') / f'{image_id}.png'
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail='Evidence not found')
+    return FileResponse(path, media_type='image/png')
