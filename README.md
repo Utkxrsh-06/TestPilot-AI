@@ -50,7 +50,7 @@ flowchart LR
 - [x] LangGraph orchestration and SQLite checkpoints
 - [x] PostgreSQL run persistence and in-process background tasks
 - [x] WebSocket progress events
-- [ ] React dashboard
+- [x] React dashboard with live run views
 - [x] Initial evaluation and HTML/PDF reports
 - [ ] Deployment and advanced QA capabilities
 
@@ -86,3 +86,17 @@ Create a project with POST `/api/v1/projects` using `name` and `website_url`. St
 Connect to `ws://localhost:8000/api/v1/test-runs/{run_id}/events` for persisted progress events. The stream replays events and closes after a terminal event. POST `/api/v1/test-runs/{run_id}/cancel` cancels a task in the process handling it.
 
 Background tasks currently run in the API process. A process restart can leave queued or running records unfinished. The SQLite graph checkpoints remain available for manual workflow resumption. A durable job queue and automatic recovery are future work.
+
+## Frontend dashboard
+
+Install Node.js 20 or newer. With the backend, PostgreSQL migrations and Gemini configuration running as described above, open another terminal.
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open the Vite URL printed in the terminal. The development server proxies API and WebSocket requests to `http://127.0.0.1:8000`. The dashboard includes project creation, test configuration, run history, live progress, findings and report downloads. Light and dark themes are saved locally in the browser.
+
+Run `npm run build` from `frontend` to type-check and build the production assets. Production hosting needs a server that forwards `/api` to the backend and serves the SPA fallback for client routes.
