@@ -48,8 +48,9 @@ flowchart LR
 - [ ] Multi-page exploration
 - [x] Initial Gemini structured planning and test generation
 - [x] LangGraph orchestration and SQLite checkpoints
-- [ ] PostgreSQL persistence and background jobs
-- [ ] WebSocket progress and React dashboard
+- [x] PostgreSQL run persistence and in-process background tasks
+- [x] WebSocket progress events
+- [ ] React dashboard
 - [x] Initial evaluation and HTML/PDF reports
 - [ ] Deployment and advanced QA capabilities
 
@@ -75,3 +76,13 @@ Checkpoints are stored in `checkpoints.sqlite` in the working directory. Set `TE
 ## Evaluation and reports
 
 Completed workflows expose GET `/api/v1/workflows/{run_id}/evaluation`, `/report.html` and `/report.pdf`. Findings distinguish assertion failures, execution errors and successful retries. Severity and confidence require manual triage. Failure screenshots are saved in `evidence/` and can be retrieved from `/api/v1/evidence/{uuid}` using the filename without `.png`. Console errors are included in findings. Reports omit fill values from reproduction steps.
+
+## PostgreSQL and live runs
+
+Install dependencies from `backend`, provision PostgreSQL and set `DATABASE_URL` to an asyncpg URL such as `postgresql+asyncpg://testpilot:testpilot@localhost:5432/testpilot`. See `backend/.env.example` for environment variables. Load these into your shell before starting the API. Run `python -m alembic upgrade head` from `backend` to create the tables.
+
+Create a project with POST `/api/v1/projects` using `name` and `website_url`. Start a background run with POST `/api/v1/test-runs` using `project_id`, `instructions` and optional `error_retries`. List projects and runs with GET on the same collection endpoints. GET `/api/v1/test-runs/{run_id}` returns the current record. `/results` and `/report?format=html` or `pdf` are available after completion.
+
+Connect to `ws://localhost:8000/api/v1/test-runs/{run_id}/events` for persisted progress events. The stream replays events and closes after a terminal event. POST `/api/v1/test-runs/{run_id}/cancel` cancels a task in the process handling it.
+
+Background tasks currently run in the API process. A process restart can leave queued or running records unfinished. The SQLite graph checkpoints remain available for manual workflow resumption. A durable job queue and automatic recovery are future work.

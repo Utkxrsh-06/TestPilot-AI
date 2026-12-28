@@ -78,7 +78,7 @@ def build_graph(checkpointer):
     return graph.compile(checkpointer=checkpointer)
 
 
-async def run_workflow(run_id: str, request: WorkflowRequest | None = None) -> dict:
+async def run_workflow(run_id: str, request: WorkflowRequest | None = None, on_update=None) -> dict:
     config = {'configurable': {'thread_id': run_id}, 'recursion_limit': 50}
     async with AsyncSqliteSaver.from_conn_string(os.getenv('TESTPILOT_CHECKPOINT_DB', 'checkpoints.sqlite')) as saver:
         graph = build_graph(saver)
@@ -89,6 +89,14 @@ async def run_workflow(run_id: str, request: WorkflowRequest | None = None) -> d
             if not snapshot.next:
                 return snapshot.values
         initial = {'request': request.model_dump(mode='json')} if request else None
+        if on_update is not None:
+            final = {}
+            async for state in graph.astream(initial, config, stream_mode='values'):
+                final = state
+                if 'stage' in state:
+                    await on_update({'stage': state['stage'], 'completed_cases': state.get('next_index', 0),
+                                     'total_cases': len(state.get('suite', {}).get('tests', []))})
+            return final
         return await graph.ainvoke(initial, config)
 
 

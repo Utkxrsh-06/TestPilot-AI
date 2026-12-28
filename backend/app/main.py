@@ -12,8 +12,10 @@ from app.schemas import RunResult, TestSpec
 from app.workflow import WorkflowRequest, run_workflow
 from app.workflow import read_workflow
 from app.evaluation import Evaluation, evaluate, render_html, render_pdf
+from app.runs import router as runs_router
 
 app = FastAPI(title='TestPilot AI', version='0.1.0')
+app.include_router(runs_router)
 
 
 @app.get('/health')
