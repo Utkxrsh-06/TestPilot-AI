@@ -47,7 +47,7 @@ flowchart LR
 - [x] Initial single-page DOM inventory via `POST /api/v1/explore`
 - [ ] Multi-page exploration
 - [x] Initial Gemini structured planning and test generation
-- [ ] LangGraph orchestration and checkpoints
+- [x] LangGraph orchestration and SQLite checkpoints
 - [ ] PostgreSQL persistence and background jobs
 - [ ] WebSocket progress and React dashboard
 - [ ] Reporting, deployment and advanced QA capabilities
@@ -63,3 +63,9 @@ Send `{"url":"https://example.com","max_elements":100}` to `POST /api/v1/explore
 Set `GOOGLE_API_KEY` in your environment before starting the backend. Optionally set `GEMINI_MODEL` to a model available to your account. Install the updated dependencies with `python -m pip install -r requirements.txt` from `backend`.
 
 POST to `/api/v1/generate` with `instructions` and the `inventory` object returned by `/api/v1/explore`. The response contains a structured plan and validated test specifications. Review the generated tests before submitting individual cases to `/api/v1/execute`. Generation calls Gemini and may incur API charges. No tests are executed automatically.
+
+## Workflow orchestration
+
+`POST /api/v1/workflows` accepts `url`, `instructions` and optional `error_retries` (0–2, default 0). The workflow explores the page, generates a plan and test cases, then executes each case and returns results with attempt history. Retries repeat an entire case on browser errors, so enable them only when repeating interactions is acceptable.
+
+Checkpoints are stored in `checkpoints.sqlite` in the working directory. Set `TESTPILOT_CHECKPOINT_DB` to change the path. After an interrupted run, POST to `/api/v1/workflows/{run_id}/resume`. Completed cases are checkpointed between cases. An interrupted case may run again. The HTTP request waits for completion; background jobs and live progress are planned for later phases. Avoid concurrent resumes of the same run.
