@@ -44,10 +44,15 @@ flowchart LR
 - [x] Chromium execution and result classification
 - [x] API validation tests
 - [ ] Browser integration tests and evidence capture
-- [ ] DOM exploration and structured AI planning
+- [x] Initial single-page DOM inventory via `POST /api/v1/explore`
+- [ ] Multi-page exploration and structured AI planning
 - [ ] LangGraph orchestration and checkpoints
 - [ ] PostgreSQL persistence and background jobs
 - [ ] WebSocket progress and React dashboard
 - [ ] Reporting, deployment and advanced QA capabilities
 
 The initial endpoint runs synchronously with respect to the HTTP response while using asynchronous browser APIs. Background jobs and durable run management are planned.
+
+## Page exploration
+
+Send `{"url":"https://example.com","max_elements":100}` to `POST /api/v1/explore`. The response contains the page title, final URL, visible interactive elements and a truncation flag. Names and roles are DOM-based approximations. Exploration currently covers one page and does not activate controls.
