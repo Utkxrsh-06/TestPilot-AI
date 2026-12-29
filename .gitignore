@@ -8,3 +8,4 @@ dist/
 evidence/
 reports/
 checkpoints.sqlite*
+*.tsbuildinfo
